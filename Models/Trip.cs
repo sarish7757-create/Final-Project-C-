@@ -19,11 +19,14 @@ namespace TripPlanner.Models
         public ICollection<Tag> Tags { get; set; } = new List<Tag>(); // many-to-many
         [NotMapped] // computed, not stored in DB
         public bool IsPast => Date < DateTime.Today;
+        public const int RegistrationCloseDaysBefore = 2;
         [NotMapped]
-        public int RegisteredCount =>
-        Bookings.Sum(b => b.People);
-
+        public bool IsRegistrationClosed => Date < DateTime.Today.AddDays(RegistrationCloseDaysBefore+1);
+        [NotMapped]
+        public int RegisteredCount => Bookings.Sum(b => b.People);
         [NotMapped]
         public int AvailableSeats => MaxPeople - RegisteredCount;
+        
+
     }
 }

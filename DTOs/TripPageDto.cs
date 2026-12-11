@@ -1,0 +1,12 @@
+﻿namespace TripPlanner.DTOs
+{
+    public class TripPageDto
+    {
+        public List<TripDto> Items { get; set; } = new List<TripDto>();
+        public int TotalCount { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+
+        public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
+    }
+}

@@ -22,27 +22,40 @@ namespace TripPlanner.Controllers
 
         // GET: api/<UsersController>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public IEnumerable<UserDto> Get()
         {
             return _db.Users.AsNoTracking()
-                .Select(u => new UserDto { Id = u.Id, Name = u.Name, Role = u.Role.ToString() })
+                .Select(u => new UserDto { 
+                    Id = u.Id, 
+                    Name = u.Name, 
+                    Role = u.Role.ToString() 
+                })
                 .ToList();
         }
 
         // GET api/users/012345678
         [HttpGet("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public ActionResult<UserDto> Get(string id)
         {
             var user = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == id);
             if (user == null)
                 return NotFound("User not found");
 
-            return new UserDto { Id = user.Id, Name = user.Name, Role = user.Role.ToString() };
+            return new UserDto { 
+                Id = user.Id, 
+                Name = user.Name, 
+                Role = user.Role.ToString() };
 
         }
 
         // POST api/users   (register)
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public ActionResult<UserDto> Post([FromBody] RegisterDto newUser)
         {
             if (_db.Users.Any(u => u.Id == newUser.Id))
@@ -62,12 +75,19 @@ namespace TripPlanner.Controllers
             _db.Users.Add(user);
             _db.SaveChanges();
 
-            var result = new UserDto { Id = user.Id, Name = user.Name, Role = user.Role.ToString() };
+            var result = new UserDto { 
+                Id = user.Id, 
+                Name = user.Name, 
+                Role = user.Role.ToString() 
+            };
             return StatusCode(201, result);
         }
 
         // POST: api/users/login
         [HttpPost("login")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public ActionResult<UserDto> Login([FromBody] LoginDto login)
         {
             var user = _db.Users.FirstOrDefault(u => u.Name == login.Name);
@@ -78,7 +98,11 @@ namespace TripPlanner.Controllers
             if (check == PasswordVerificationResult.Failed)
                 return Unauthorized("Invalid username or password");
 
-            return new UserDto { Id = user.Id, Name = user.Name, Role = user.Role.ToString() };
+            return new UserDto { 
+                Id = user.Id, 
+                Name = user.Name, 
+                Role = user.Role.ToString() 
+            };
 
         }
 

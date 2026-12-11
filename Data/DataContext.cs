@@ -8,11 +8,14 @@ namespace TripPlanner.Data
     {
         public DataContext(DbContextOptions<DataContext> options) : base(options) { }
 
+        //טבלאות 
         public DbSet<User> Users { get; set; }
         public DbSet<Trip> Trips { get; set; }
         public DbSet<Booking> Bookings { get; set; }
         public DbSet<Tag> Tags { get; set; }
 
+
+        //חוקים
         protected override void OnModelCreating(ModelBuilder mb)
         {
 
@@ -41,6 +44,7 @@ namespace TripPlanner.Data
             SeedData(mb);
         }
 
+        //נתונים התחלתיים
         private static void SeedData(ModelBuilder mb)
         {
             mb.Entity<Tag>().HasData(
@@ -52,7 +56,7 @@ namespace TripPlanner.Data
             mb.Entity<User>().HasData(
                 new User { Id = "000000018", Name = "admin", PasswordHash = "AQAAAAIAAYagAAAAEJBw4OMB9pCQudH/WnKl/pAxm3E31Mq3HNGtlbmPzihppIi76Q2aHYmbUN5vib7AEw==", Role = UserRole.Admin });
 
-            // קישור טיולים לתגיות (שורות בטבלת TagTrip)
+            
             mb.Entity<Trip>().HasData(
                 new Trip
                 {

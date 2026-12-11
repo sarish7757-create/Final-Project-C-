@@ -13,6 +13,7 @@
         public int RegisteredCount { get; set; }
         public int AvailableSeats { get; set; }
         public bool IsPast { get; set; }
+        public bool IsRegistrationClosed { get; set; }
         public List<string> Tags { get; set; } = new List<string>();
     }
 }

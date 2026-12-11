@@ -5,8 +5,6 @@ using TripPlanner.DTOs;
 using TripPlanner.Models;
 using TripPlanner.Models.Enums;
 
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-
 namespace TripPlanner.Controllers
 {
     [Route("api/[controller]")]
@@ -20,12 +18,69 @@ namespace TripPlanner.Controllers
             _db = db;
         }
 
-        // GET: api/<TripsController>
+        // GET: api/trips?destination=eilat&minPrice=100&sortBy=price&sortDir=asc&page=1&pageSize=10
         [HttpGet]
-        public IEnumerable<TripDto> Get()
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public ActionResult<TripPageDto> Get([FromQuery] TripQuery query)
         {
-            return _db.Trips.AsNoTracking()
-                .OrderBy(t => t.Date)
+            // 1. Cross-field validation (single-field validation is done by attributes in TripQuery)
+            if (query.MinPrice.HasValue && query.MaxPrice.HasValue && query.MinPrice > query.MaxPrice)
+                return BadRequest("MinPrice cannot be greater than MaxPrice");
+
+            if (query.FromDate.HasValue && query.ToDate.HasValue && query.FromDate > query.ToDate)
+                return BadRequest("FromDate cannot be later than ToDate");
+
+            // 2. Filtering (builds the query, nothing is sent to the DB yet)
+            IQueryable<Trip> trips = _db.Trips.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(query.Destination))
+            {
+                var destination = query.Destination.Trim();
+                trips = trips.Where(t => t.Destination.Contains(destination));
+            }
+
+            if (query.MinPrice.HasValue)
+            {
+                var minPrice = query.MinPrice.Value;
+                trips = trips.Where(t => t.Price >= minPrice);
+            }
+
+            if (query.MaxPrice.HasValue)
+            {
+                var maxPrice = query.MaxPrice.Value;
+                trips = trips.Where(t => t.Price <= maxPrice);
+            }
+
+            if (query.FromDate.HasValue)
+            {
+                var fromDate = query.FromDate.Value.Date;
+                trips = trips.Where(t => t.Date >= fromDate);
+            }
+
+            if (query.ToDate.HasValue)
+            {
+                var toDateExclusive = query.ToDate.Value.Date.AddDays(1);
+                trips = trips.Where(t => t.Date < toDateExclusive);
+            }
+
+            // 3. Count after filtering, before paging
+            int totalCount = trips.Count();
+
+            // 4. Sorting (default: by date, ascending; ThenBy Id keeps pages stable)
+            bool descending = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
+            bool byPrice = string.Equals(query.SortBy, "price", StringComparison.OrdinalIgnoreCase);
+
+            IOrderedQueryable<Trip> sorted = byPrice
+                ? (descending ? trips.OrderByDescending(t => t.Price) : trips.OrderBy(t => t.Price))
+                : (descending ? trips.OrderByDescending(t => t.Date) : trips.OrderBy(t => t.Date));
+
+            sorted = sorted.ThenBy(t => t.Id);
+
+            // 5. Paging + projection to DTO, then run the query
+            var items = sorted
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize)
                 .Select(t => new TripDto
                 {
                     Id = t.Id,
@@ -39,13 +94,25 @@ namespace TripPlanner.Controllers
                     RegisteredCount = t.Bookings.Sum(b => b.People),
                     AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People),
                     IsPast = t.Date < DateTime.Today,
+                    IsRegistrationClosed = t.Date < DateTime.Today.AddDays(Trip.RegistrationCloseDaysBefore + 1),
                     Tags = t.Tags.Select(g => g.Name).ToList()
                 })
                 .ToList();
+
+            // 6. Build the response
+            return new TripPageDto
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = query.Page,
+                PageSize = query.PageSize
+            };
         }
 
         // GET api/trips/5
         [HttpGet("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public ActionResult<TripDto> Get(int id)
         {
             var trip = _db.Trips.AsNoTracking()
@@ -63,6 +130,7 @@ namespace TripPlanner.Controllers
                     RegisteredCount = t.Bookings.Sum(b => b.People),
                     AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People),
                     IsPast = t.Date < DateTime.Today,
+                    IsRegistrationClosed = t.Date < DateTime.Today.AddDays(Trip.RegistrationCloseDaysBefore + 1),
                     Tags = t.Tags.Select(g => g.Name).ToList()
                 })
                 .FirstOrDefault();
@@ -72,10 +140,18 @@ namespace TripPlanner.Controllers
 
             return trip;
         }
+        //פונקציה הבודקת מנהל/משתמש
+        private bool IsAdmin(string userId)
+        {
+            return _db.Users.Any(u => u.Id == userId && u.Role == UserRole.Admin);
+        }
 
         // POST api/trips?userId=000000018
         [HttpPost]
-        public ActionResult<TripDto> Post([FromBody] string userId, [FromBody] CreateTripDto newTrip)
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public ActionResult<TripDto> Post([FromQuery] string userId, [FromBody] CreateTripDto newTrip)
         {
             if (!IsAdmin(userId))
                 return StatusCode(403, "Only admin can add trips");
@@ -109,17 +185,26 @@ namespace TripPlanner.Controllers
                 ImageUrl = trip.ImageUrl,
                 RegisteredCount = 0,
                 AvailableSeats = trip.MaxPeople,
-                IsPast = false
+                IsPast = false,
+                IsRegistrationClosed = trip.IsRegistrationClosed
             };
             return StatusCode(201, result);
         }
 
         // PUT api/trips/5?userId=000000018
         [HttpPut("{id}")]
-        public IActionResult Put(int id, [FromBody] string userId, [FromBody] CreateTripDto updatedTrip)
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public IActionResult Put(int id, [FromQuery] string userId, [FromBody] CreateTripDto updatedTrip)
         {
             if (!IsAdmin(userId))
                 return StatusCode(403, "Only admin can update trips");
+
+            if (updatedTrip.Date < DateTime.Today)
+                return BadRequest("Trip date cannot be in the past");
 
             var trip = _db.Trips.FirstOrDefault(t => t.Id == id);
             if (trip == null)
@@ -140,15 +225,27 @@ namespace TripPlanner.Controllers
             return NoContent();
         }
 
-        private bool IsAdmin(string userId)
-        {
-            return _db.Users.Any(u => u.Id == userId && u.Role == UserRole.Admin);
-        }
-
         // DELETE api/<TripsController>/5
         [HttpDelete("{id}")]
-        public void Delete(int id)
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public IActionResult Delete(int id, [FromQuery] string userId)
         {
+            if (!IsAdmin(userId))
+                return StatusCode(403, "Only admin can delete trips");
+
+            var trip = _db.Trips.FirstOrDefault(t => t.Id == id);
+            if (trip == null)
+                return NotFound("Trip not found");
+
+            if (_db.Bookings.Any(b => b.TripId == id))
+                return Conflict("Cannot delete a trip that has bookings");
+
+            _db.Trips.Remove(trip);
+            _db.SaveChanges();
+            return NoContent();
         }
     }
 }
