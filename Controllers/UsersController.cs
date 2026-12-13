@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TripPlanner.Data;
 using TripPlanner.DTOs;
+using TripPlanner.Linq;
 using TripPlanner.Models;
 using TripPlanner.Models.Enums;
 
@@ -49,6 +50,53 @@ namespace TripPlanner.Controllers
                 Name = user.Name, 
                 Role = user.Role.ToString() };
 
+        }
+
+        // GET api/users/inactive
+        [HttpGet("inactive")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public ActionResult<List<UserDto>> GetInactive()
+        {
+            return _db.Users.AsNoTracking()
+                .Where(u => u.Role == UserRole.User && !u.Bookings.Any())
+                .OrderBy(u => u.Name)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    Role = u.Role.ToString()
+                })
+                .ToList();
+        }
+
+        // GET api/users/012345678/history
+        [HttpGet("{id}/history")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public ActionResult<List<UserHistoryDto>> GetHistory(string id)
+        {
+            if (!_db.Users.Any(u => u.Id == id))
+                return NotFound("User not found");
+
+            var today = DateTime.Today;
+
+            return _db.Bookings.AsNoTracking()
+                .Where(b => b.UserId == id)
+                .OrderByDescending(b => b.Trip.Date)
+                .Select(b => new UserHistoryDto
+                {
+                    BookingId = b.Id,
+                    CreatedAt = b.CreatedAt,
+                    People = b.People,
+                    TripId = b.TripId,
+                    TripName = b.Trip.Name,
+                    Destination = b.Trip.Destination,
+                    TripDate = b.Trip.Date,
+                    PricePerPerson = b.Trip.Price,
+                    TotalPrice = b.People * b.Trip.Price,
+                    IsPast = b.Trip.Date < today
+                })
+                .ToList();
         }
 
         // POST api/users   (register)

@@ -56,54 +56,58 @@ namespace TripPlanner.Data
             mb.Entity<User>().HasData(
                 new User { Id = "000000018", Name = "admin", PasswordHash = "AQAAAAIAAYagAAAAEJBw4OMB9pCQudH/WnKl/pAxm3E31Mq3HNGtlbmPzihppIi76Q2aHYmbUN5vib7AEw==", Role = UserRole.Admin });
 
-            
+
             mb.Entity<Trip>().HasData(
-                new Trip
-                {
-                    Id = 1,
-                    Name = "Eilat Diving",
-                    Destination = "Eilat",
-                    Date = new DateTime(2027, 3, 15),
-                    Price = 250m,
-                    MaxPeople = 30,
-                    Description = "Diving day at the coral reef"
-                },
-                new Trip
-                {
-                    Id = 2,
-                    Name = "Eilat Mountains Hike",
-                    Destination = "Eilat",
-                    Date = new DateTime(2027, 4, 20),
-                    Price = 180m,
-                    MaxPeople = 20
-                },
-                new Trip
-                {
-                    Id = 3,
-                    Name = "Golan Streams",
-                    Destination = "Golan",
-                    Date = new DateTime(2027, 5, 10),
-                    Price = 320m,
-                    MaxPeople = 25
-                },
-                new Trip
-                {
-                    Id = 4,
-                    Name = "Jerusalem Old City",
-                    Destination = "Jerusalem",
-                    Date = new DateTime(2027, 6, 1),
-                    Price = 150m,
-                    MaxPeople = 40
-                },
-                new Trip
-                {
-                    Id = 5,
-                    Name = "Dead Sea Day",
-                    Destination = "Dead Sea",
-                    Date = new DateTime(2026, 1, 10),
-                    Price = 200m,
-                    MaxPeople = 15
-                });
+    new Trip
+    {
+        Id = 1,
+        Name = "London City Break",
+        Destination = "London, UK",
+        Date = new DateTime(2027, 3, 15, 6, 30, 0),
+        Price = 2400m,
+        MaxPeople = 30,
+        Description = "Four days in London: Tower Bridge, museums and markets"
+    },
+    new Trip
+    {
+        Id = 2,
+        Name = "Rome Classic Tour",
+        Destination = "Rome, Italy",
+        Date = new DateTime(2027, 4, 20, 9, 15, 0),
+        Price = 2100m,
+        MaxPeople = 25,
+        Description = "Ancient Rome, the Colosseum and Italian food"
+    },
+    new Trip
+    {
+        Id = 3,
+        Name = "Swiss Alps Hiking",
+        Destination = "Zurich, Switzerland",
+        Date = new DateTime(2027, 5, 10, 7, 0, 0),
+        Price = 4800m,
+        MaxPeople = 20,
+        Description = "A week of mountain trails, lakes and cable cars"
+    },
+    new Trip
+    {
+        Id = 4,
+        Name = "Milan and Lake Como",
+        Destination = "Milan, Italy",
+        Date = new DateTime(2027, 6, 1, 22, 45, 0),
+        Price = 2900m,
+        MaxPeople = 40,
+        Description = "Milan city tour and a day trip to Lake Como"
+    },
+    new Trip
+    {
+        Id = 5,
+        Name = "Paris Weekend",
+        Destination = "Paris, France",
+        Date = new DateTime(2026, 1, 10, 5, 50, 0),
+        Price = 1900m,
+        MaxPeople = 15,
+        Description = "A short weekend in Paris"
+    });
 
             // קישור טיולים לתגיות (שורות בטבלת TagTrip)
             mb.Entity<Trip>().HasMany(t => t.Tags).WithMany(g => g.Trips)

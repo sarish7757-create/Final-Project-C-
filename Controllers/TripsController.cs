@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using TripPlanner.Data;
 using TripPlanner.DTOs;
+using TripPlanner.Linq;
 using TripPlanner.Models;
 using TripPlanner.Models.Enums;
 
@@ -24,16 +25,16 @@ namespace TripPlanner.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public ActionResult<TripPageDto> Get([FromQuery] TripQuery query)
         {
-            // 1. Cross-field validation (single-field validation is done by attributes in TripQuery)
+            //בדיקת תקינות על המחיר
             if (query.MinPrice.HasValue && query.MaxPrice.HasValue && query.MinPrice > query.MaxPrice)
                 return BadRequest("MinPrice cannot be greater than MaxPrice");
-
+            //בדיקת תקינות על תאריך
             if (query.FromDate.HasValue && query.ToDate.HasValue && query.FromDate > query.ToDate)
                 return BadRequest("FromDate cannot be later than ToDate");
 
             // 2. Filtering (builds the query, nothing is sent to the DB yet)
             IQueryable<Trip> trips = _db.Trips.AsNoTracking();
-
+            //אם היעד לא ריק
             if (!string.IsNullOrWhiteSpace(query.Destination))
             {
                 var destination = query.Destination.Trim();
@@ -64,17 +65,17 @@ namespace TripPlanner.Controllers
                 trips = trips.Where(t => t.Date < toDateExclusive);
             }
 
-            // 3. Count after filtering, before paging
+            // 3. Count after filtering, before paging כמה טיולים
             int totalCount = trips.Count();
 
-            // 4. Sorting (default: by date, ascending; ThenBy Id keeps pages stable)
+            // 4.האם יש סוג מיון
             bool descending = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
             bool byPrice = string.Equals(query.SortBy, "price", StringComparison.OrdinalIgnoreCase);
 
             IOrderedQueryable<Trip> sorted = byPrice
                 ? (descending ? trips.OrderByDescending(t => t.Price) : trips.OrderBy(t => t.Price))
                 : (descending ? trips.OrderByDescending(t => t.Date) : trips.OrderBy(t => t.Date));
-
+            //מיון משני לפי ID למקרה שוויון
             sorted = sorted.ThenBy(t => t.Id);
 
             // 5. Paging + projection to DTO, then run the query
@@ -140,11 +141,67 @@ namespace TripPlanner.Controllers
 
             return trip;
         }
+
+        // GET api/trips/available
+        [HttpGet("available")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public ActionResult<List<AvailableTripDto>> GetAvailable()
+        {
+            var openFrom = DateTime.Today.AddDays(Trip.RegistrationCloseDaysBefore + 1);
+
+            return _db.Trips.AsNoTracking()
+                .Where(t => t.Date >= openFrom)
+                .Where(t => t.MaxPeople - t.Bookings.Sum(b => b.People) > 0)
+                .OrderBy(t => t.Date)
+                .ThenBy(t => t.Id)
+                .Select(t => new AvailableTripDto
+                {
+                    Id = t.Id,
+                    Name = t.Name,
+                    Destination = t.Destination,
+                    Date = t.Date,
+                    Price = t.Price,
+                    AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People)
+                })
+                .ToList();
+        }
         //פונקציה הבודקת מנהל/משתמש
         private bool IsAdmin(string userId)
         {
             return _db.Users.Any(u => u.Id == userId && u.Role == UserRole.Admin);
         }
+
+        // GET api/trips/5/participants?userId=000000018
+        [HttpGet("{id}/participants")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public ActionResult<List<TripParticipantDto>> GetParticipants(int id, [FromQuery] string userId)
+        {
+            if (!IsAdmin(userId))
+                return StatusCode(403, "Only admin can view trip participants");
+
+            var trip = _db.Trips.AsNoTracking()
+                .Include(t => t.Bookings)
+                    .ThenInclude(b => b.User)
+                .FirstOrDefault(t => t.Id == id);
+
+            if (trip == null)
+                return NotFound("Trip not found");
+
+            return trip.Bookings
+                .OrderBy(b => b.CreatedAt)
+                .Select(b => new TripParticipantDto
+                {
+                    BookingId = b.Id,
+                    UserId = b.UserId,
+                    UserName = b.User.Name,
+                    People = b.People,
+                    CreatedAt = b.CreatedAt
+                })
+                .ToList();
+        }
+
 
         // POST api/trips?userId=000000018
         [HttpPost]

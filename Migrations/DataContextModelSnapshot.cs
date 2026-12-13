@@ -168,48 +168,52 @@ namespace TripPlanner.Migrations
                         new
                         {
                             Id = 1,
-                            Date = new DateTime(2027, 3, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Diving day at the coral reef",
-                            Destination = "Eilat",
+                            Date = new DateTime(2027, 3, 15, 6, 30, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Four days in London: Tower Bridge, museums and markets",
+                            Destination = "London, UK",
                             MaxPeople = 30,
-                            Name = "Eilat Diving",
-                            Price = 250m
+                            Name = "London City Break",
+                            Price = 2400m
                         },
                         new
                         {
                             Id = 2,
-                            Date = new DateTime(2027, 4, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Destination = "Eilat",
-                            MaxPeople = 20,
-                            Name = "Eilat Mountains Hike",
-                            Price = 180m
+                            Date = new DateTime(2027, 4, 20, 9, 15, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Ancient Rome, the Colosseum and Italian food",
+                            Destination = "Rome, Italy",
+                            MaxPeople = 25,
+                            Name = "Rome Classic Tour",
+                            Price = 2100m
                         },
                         new
                         {
                             Id = 3,
-                            Date = new DateTime(2027, 5, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Destination = "Golan",
-                            MaxPeople = 25,
-                            Name = "Golan Streams",
-                            Price = 320m
+                            Date = new DateTime(2027, 5, 10, 7, 0, 0, 0, DateTimeKind.Unspecified),
+                            Description = "A week of mountain trails, lakes and cable cars",
+                            Destination = "Zurich, Switzerland",
+                            MaxPeople = 20,
+                            Name = "Swiss Alps Hiking",
+                            Price = 4800m
                         },
                         new
                         {
                             Id = 4,
-                            Date = new DateTime(2027, 6, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Destination = "Jerusalem",
+                            Date = new DateTime(2027, 6, 1, 22, 45, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Milan city tour and a day trip to Lake Como",
+                            Destination = "Milan, Italy",
                             MaxPeople = 40,
-                            Name = "Jerusalem Old City",
-                            Price = 150m
+                            Name = "Milan and Lake Como",
+                            Price = 2900m
                         },
                         new
                         {
                             Id = 5,
-                            Date = new DateTime(2026, 1, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Destination = "Dead Sea",
+                            Date = new DateTime(2026, 1, 10, 5, 50, 0, 0, DateTimeKind.Unspecified),
+                            Description = "A short weekend in Paris",
+                            Destination = "Paris, France",
                             MaxPeople = 15,
-                            Name = "Dead Sea Day",
-                            Price = 200m
+                            Name = "Paris Weekend",
+                            Price = 1900m
                         });
                 });
 
