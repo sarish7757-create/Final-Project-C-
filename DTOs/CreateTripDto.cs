@@ -25,5 +25,7 @@ namespace TripPlanner.DTOs
         public string? Description { get; set; }
 
         public string? ImageUrl { get; set; }
+
+        public List<int> TagIds { get; set; } = new List<int>();
     }
 }

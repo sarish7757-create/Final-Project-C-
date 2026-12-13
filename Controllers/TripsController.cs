@@ -216,6 +216,15 @@ namespace TripPlanner.Controllers
             if (newTrip.Date < DateTime.Today)
                 return BadRequest("Trip date cannot be in the past");
 
+            //מורידה מזהים כפולים
+            var tagIds = newTrip.TagIds.Distinct().ToList();
+            //שולפת מהמסד את התגיות שהמזהה שלהן נמצא ברשימה
+            var tags = _db.Tags.Where(g => tagIds.Contains(g.Id)).ToList();
+
+            //משווה כמה תגיות נמצאו מול כמה נשלחו
+            if (tags.Count != tagIds.Count)
+                return BadRequest("One or more tags do not exist");
+
             var trip = new Trip
             {
                 Name = newTrip.Name,
@@ -224,7 +233,8 @@ namespace TripPlanner.Controllers
                 Price = newTrip.Price,
                 MaxPeople = newTrip.MaxPeople,
                 Description = newTrip.Description,
-                ImageUrl = newTrip.ImageUrl
+                ImageUrl = newTrip.ImageUrl,
+                Tags = tags
             };
 
             _db.Trips.Add(trip);
@@ -243,7 +253,8 @@ namespace TripPlanner.Controllers
                 RegisteredCount = 0,
                 AvailableSeats = trip.MaxPeople,
                 IsPast = false,
-                IsRegistrationClosed = trip.IsRegistrationClosed
+                IsRegistrationClosed = trip.IsRegistrationClosed,
+                Tags = tags.Select(g => g.Name).ToList()
             };
             return StatusCode(201, result);
         }
@@ -263,12 +274,22 @@ namespace TripPlanner.Controllers
             if (updatedTrip.Date < DateTime.Today)
                 return BadRequest("Trip date cannot be in the past");
 
-            var trip = _db.Trips.FirstOrDefault(t => t.Id == id);
+            var trip = _db.Trips
+                .Include(t => t.Tags)
+                .FirstOrDefault(t => t.Id == id);
+
             if (trip == null)
                 return NotFound("Trip not found");
 
             if (_db.Bookings.Any(b => b.TripId == id))
                 return Conflict("Cannot update a trip that has bookings");
+
+
+            var tagIds = updatedTrip.TagIds.Distinct().ToList();
+            var tags = _db.Tags.Where(g => tagIds.Contains(g.Id)).ToList();
+
+            if (tags.Count != tagIds.Count)
+                return BadRequest("One or more tags do not exist");
 
             trip.Name = updatedTrip.Name;
             trip.Destination = updatedTrip.Destination;
@@ -277,6 +298,10 @@ namespace TripPlanner.Controllers
             trip.MaxPeople = updatedTrip.MaxPeople;
             trip.Description = updatedTrip.Description;
             trip.ImageUrl = updatedTrip.ImageUrl;
+
+            trip.Tags.Clear();
+            foreach (var tag in tags)
+                trip.Tags.Add(tag);
 
             _db.SaveChanges();
             return NoContent();

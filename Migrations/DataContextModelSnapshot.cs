@@ -39,23 +39,53 @@ namespace TripPlanner.Migrations
                     b.HasData(
                         new
                         {
+                            TagsId = 4,
+                            TripsId = 1
+                        },
+                        new
+                        {
                             TagsId = 1,
                             TripsId = 1
                         },
                         new
                         {
-                            TagsId = 2,
+                            TagsId = 3,
+                            TripsId = 1
+                        },
+                        new
+                        {
+                            TagsId = 4,
                             TripsId = 2
                         },
                         new
                         {
-                            TagsId = 1,
+                            TagsId = 6,
+                            TripsId = 2
+                        },
+                        new
+                        {
+                            TagsId = 5,
                             TripsId = 3
                         },
                         new
                         {
-                            TagsId = 3,
+                            TagsId = 2,
+                            TripsId = 3
+                        },
+                        new
+                        {
+                            TagsId = 5,
                             TripsId = 4
+                        },
+                        new
+                        {
+                            TagsId = 6,
+                            TripsId = 4
+                        },
+                        new
+                        {
+                            TagsId = 4,
+                            TripsId = 5
                         });
                 });
 
@@ -88,6 +118,32 @@ namespace TripPlanner.Migrations
                         .IsUnique();
 
                     b.ToTable("Bookings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 11, 20, 10, 0, 0, 0, DateTimeKind.Unspecified),
+                            People = 2,
+                            TripId = 1,
+                            UserId = "111111118"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 11, 25, 18, 30, 0, 0, DateTimeKind.Unspecified),
+                            People = 3,
+                            TripId = 2,
+                            UserId = "111111118"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2025, 12, 1, 12, 0, 0, 0, DateTimeKind.Unspecified),
+                            People = 2,
+                            TripId = 5,
+                            UserId = "111111118"
+                        });
                 });
 
             modelBuilder.Entity("TripPlanner.Models.Tag", b =>
@@ -122,6 +178,21 @@ namespace TripPlanner.Migrations
                         {
                             Id = 3,
                             Name = "Accessible"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "City Break"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Nature"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Food and Culture"
                         });
                 });
 
@@ -250,8 +321,22 @@ namespace TripPlanner.Migrations
                         {
                             Id = "000000018",
                             Name = "admin",
-                            PasswordHash = "AQAAAAIAAYagAAAAEJBw4OMB9pCQudH/WnKl/pAxm3E31Mq3HNGtlbmPzihppIi76Q2aHYmbUN5vib7AEw==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEAECAwQFBgcICQoLDA0ODxANp4+93PXfT/SQWNeE8DIHH1UAOSD4CXxkHscqzrtGyQ==",
                             Role = "Admin"
+                        },
+                        new
+                        {
+                            Id = "111111118",
+                            Name = "sara_cohen",
+                            PasswordHash = "AQAAAAIAAYagAAAAEBESExQVFhcYGRobHB0eHyC9LKqreygSsJIJTtQRqJr1m6wC/UhI0Q1efXvmv52UbQ==",
+                            Role = "User"
+                        },
+                        new
+                        {
+                            Id = "222222226",
+                            Name = "dana_levi",
+                            PasswordHash = "AQAAAAIAAYagAAAAECEiIyQlJicoKSorLC0uLzCM75fGIQw0X2G+PCsImtG/wHO5+u6z1gitNrOC5JI67w==",
+                            Role = "User"
                         });
                 });
 
