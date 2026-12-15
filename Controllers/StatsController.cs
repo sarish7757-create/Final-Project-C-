@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TripPlanner.Data;
 using TripPlanner.DTOs;
 using TripPlanner.Linq;
+using TripPlanner.Models.Enums;
 
 namespace TripPlanner.Controllers
 {
@@ -24,6 +25,7 @@ namespace TripPlanner.Controllers
         public ActionResult<List<DestinationStatsDto>> GetDestinations()
         {
             var query = _db.Bookings.AsNoTracking()
+                .Where(b => b.Status == BookingStatus.Active)
                 .GroupBy(b => b.Trip.Destination)
                 .Select(g => new DestinationStatsDto
                 {
@@ -49,7 +51,7 @@ namespace TripPlanner.Controllers
                 return BadRequest($"n must be between 1 and {MaxTopTrips}");
 
             return _db.Trips.AsNoTracking()
-                .OrderByDescending(t => t.Bookings.Sum(b => b.People))
+                .OrderByDescending(t => t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People))
                 .ThenBy(t => t.Id)
                 .Take(n)
                 .Select(t => new TopTripDto
@@ -58,7 +60,7 @@ namespace TripPlanner.Controllers
                     TripName = t.Name,
                     Destination = t.Destination,
                     Date = t.Date,
-                    RegisteredCount = t.Bookings.Sum(b => b.People)
+                    RegisteredCount = t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People)
                 })
                 .ToList();
         }
@@ -75,8 +77,8 @@ namespace TripPlanner.Controllers
                     TripName = t.Name,
                     Destination = t.Destination,
                     Price = t.Price,
-                    TotalPeople = t.Bookings.Sum(b => b.People),
-                    Revenue = t.Bookings.Sum(b => b.People * t.Price)
+                    TotalPeople = t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People),
+                    Revenue = t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People * t.Price)
                 })
                 .OrderByDescending(r => r.Revenue)
                 .ThenBy(r => r.TripId);

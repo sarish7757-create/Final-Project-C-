@@ -30,7 +30,7 @@ namespace TripPlanner.Controllers
             if (user == null)
                 return NotFound("User not found");
 
-            var query = _db.Bookings.AsNoTracking();
+            var query = _db.Bookings.AsNoTracking().Where(b => b.Status == BookingStatus.Active);
 
             //סינון שאילתה לפי משתמש
             if (user.Role != UserRole.Admin)
@@ -106,7 +106,7 @@ namespace TripPlanner.Controllers
             if (trip.IsRegistrationClosed)
                 return BadRequest("Registration for this trip is closed");
 
-            if (trip.Bookings.Any(b => b.UserId == newBooking.UserId))
+            if (trip.Bookings.Any(b => b.UserId == newBooking.UserId && b.Status == BookingStatus.Active))
                 return Conflict("User is already registered to this trip");
 
             if (newBooking.People > trip.AvailableSeats)
@@ -156,10 +156,15 @@ namespace TripPlanner.Controllers
             if (booking.UserId != userId)
                 return StatusCode(403, "You can cancel only your own bookings");
 
+            if (booking.Status == BookingStatus.Cancelled)
+                return BadRequest("Booking is already cancelled");
+
             if (booking.Trip.Date < DateTime.Today.AddDays(CancelDaysBefore))
                 return BadRequest($"Bookings can be cancelled only up to {CancelDaysBefore} days before the trip");
 
-            _db.Bookings.Remove(booking);
+            //ביטול רך - ההזמנה נשארת להיסטוריה
+            booking.Status = BookingStatus.Cancelled;
+            booking.CancelledAt = DateTime.Now;
             _db.SaveChanges();
             return NoContent();
         }

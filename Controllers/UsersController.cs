@@ -58,7 +58,7 @@ namespace TripPlanner.Controllers
         public ActionResult<List<UserDto>> GetInactive()
         {
             return _db.Users.AsNoTracking()
-                .Where(u => u.Role == UserRole.User && !u.Bookings.Any())
+                .Where(u => u.Role == UserRole.User && !u.Bookings.Any(b => b.Status == BookingStatus.Active))
                 .OrderBy(u => u.Name)
                 .Select(u => new UserDto
                 {
@@ -94,7 +94,9 @@ namespace TripPlanner.Controllers
                     TripDate = b.Trip.Date,
                     PricePerPerson = b.Trip.Price,
                     TotalPrice = b.People * b.Trip.Price,
-                    IsPast = b.Trip.Date < today
+                    IsPast = b.Trip.Date < today,
+                    Status = b.Status.ToString(),
+                    CancelledAt = b.CancelledAt
                 })
                 .ToList();
         }

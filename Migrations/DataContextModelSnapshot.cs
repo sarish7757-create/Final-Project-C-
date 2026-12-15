@@ -97,11 +97,21 @@ namespace TripPlanner.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("People")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Active");
 
                     b.Property<int>("TripId")
                         .HasColumnType("int");
@@ -115,7 +125,8 @@ namespace TripPlanner.Migrations
                     b.HasIndex("TripId");
 
                     b.HasIndex("UserId", "TripId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Active'");
 
                     b.ToTable("Bookings");
 
@@ -125,6 +136,7 @@ namespace TripPlanner.Migrations
                             Id = 1,
                             CreatedAt = new DateTime(2026, 11, 20, 10, 0, 0, 0, DateTimeKind.Unspecified),
                             People = 2,
+                            Status = "Active",
                             TripId = 1,
                             UserId = "111111118"
                         },
@@ -133,6 +145,7 @@ namespace TripPlanner.Migrations
                             Id = 2,
                             CreatedAt = new DateTime(2026, 11, 25, 18, 30, 0, 0, DateTimeKind.Unspecified),
                             People = 3,
+                            Status = "Active",
                             TripId = 2,
                             UserId = "111111118"
                         },
@@ -141,6 +154,7 @@ namespace TripPlanner.Migrations
                             Id = 3,
                             CreatedAt = new DateTime(2025, 12, 1, 12, 0, 0, 0, DateTimeKind.Unspecified),
                             People = 2,
+                            Status = "Active",
                             TripId = 5,
                             UserId = "111111118"
                         });

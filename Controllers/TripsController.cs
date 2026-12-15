@@ -92,8 +92,8 @@ namespace TripPlanner.Controllers
                     MaxPeople = t.MaxPeople,
                     Description = t.Description,
                     ImageUrl = t.ImageUrl,
-                    RegisteredCount = t.Bookings.Sum(b => b.People),
-                    AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People),
+                    RegisteredCount = t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People),
+                    AvailableSeats = t.MaxPeople - t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People),
                     IsPast = t.Date < DateTime.Today,
                     IsRegistrationClosed = t.Date < DateTime.Today.AddDays(Trip.RegistrationCloseDaysBefore + 1),
                     Tags = t.Tags.Select(g => g.Name).ToList()
@@ -128,8 +128,8 @@ namespace TripPlanner.Controllers
                     MaxPeople = t.MaxPeople,
                     Description = t.Description,
                     ImageUrl = t.ImageUrl,
-                    RegisteredCount = t.Bookings.Sum(b => b.People),
-                    AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People),
+                    RegisteredCount = t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People),
+                    AvailableSeats = t.MaxPeople - t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People),
                     IsPast = t.Date < DateTime.Today,
                     IsRegistrationClosed = t.Date < DateTime.Today.AddDays(Trip.RegistrationCloseDaysBefore + 1),
                     Tags = t.Tags.Select(g => g.Name).ToList()
@@ -151,7 +151,7 @@ namespace TripPlanner.Controllers
 
             return _db.Trips.AsNoTracking()
                 .Where(t => t.Date >= openFrom)
-                .Where(t => t.MaxPeople - t.Bookings.Sum(b => b.People) > 0)
+                .Where(t => t.MaxPeople - t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People) > 0)
                 .OrderBy(t => t.Date)
                 .ThenBy(t => t.Id)
                 .Select(t => new AvailableTripDto
@@ -161,7 +161,7 @@ namespace TripPlanner.Controllers
                     Destination = t.Destination,
                     Date = t.Date,
                     Price = t.Price,
-                    AvailableSeats = t.MaxPeople - t.Bookings.Sum(b => b.People)
+                    AvailableSeats = t.MaxPeople - t.Bookings.Where(b => b.Status == BookingStatus.Active).Sum(b => b.People)
                 })
                 .ToList();
         }
@@ -190,6 +190,7 @@ namespace TripPlanner.Controllers
                 return NotFound("Trip not found");
 
             return trip.Bookings
+                .Where(b => b.Status == BookingStatus.Active)
                 .OrderBy(b => b.CreatedAt)
                 .Select(b => new TripParticipantDto
                 {
@@ -322,7 +323,7 @@ namespace TripPlanner.Controllers
             if (trip == null)
                 return NotFound("Trip not found");
 
-            if (_db.Bookings.Any(b => b.TripId == id))
+            if (_db.Bookings.Any(b => b.TripId == id) )
                 return Conflict("Cannot delete a trip that has bookings");
 
             _db.Trips.Remove(trip);

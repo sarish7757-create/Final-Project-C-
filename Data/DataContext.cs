@@ -33,7 +33,12 @@ namespace TripPlanner.Data
             mb.Entity<Trip>().HasMany(t => t.Tags).WithMany(g => g.Trips);
 
             // Booking
-            mb.Entity<Booking>().HasIndex(b => new { b.UserId, b.TripId }).IsUnique();
+            // ייחודי רק בין הזמנות פעילות - מאפשר להירשם שוב אחרי ביטול
+            mb.Entity<Booking>().HasIndex(b => new { b.UserId, b.TripId }).IsUnique()
+                .HasFilter("[Status] = 'Active'");
+            // שמירת הסטטוס כטקסט, הזמנות קיימות יקבלו Active
+            mb.Entity<Booking>().Property(b => b.Status).HasConversion<string>().HasMaxLength(20)
+                .HasDefaultValue(BookingStatus.Active);
             mb.Entity<Booking>().HasOne(b => b.User).WithMany(u => u.Bookings)
                 .HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Restrict);
             mb.Entity<Booking>().HasOne(b => b.Trip).WithMany(t => t.Bookings)
