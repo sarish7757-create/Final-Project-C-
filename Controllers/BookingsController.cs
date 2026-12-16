@@ -41,6 +41,7 @@ namespace TripPlanner.Controllers
                 .Select(b => new BookingDto
                 {
                     Id = b.Id,
+                    UserId = b.UserId,
                     People = b.People,
                     CreatedAt = b.CreatedAt,
                     TripId = b.TripId,
@@ -65,6 +66,7 @@ namespace TripPlanner.Controllers
                 .Select(b => new BookingDto
                 {
                     Id = b.Id,
+                    UserId = b.UserId,
                     People = b.People,
                     CreatedAt = b.CreatedAt,
                     TripId = b.TripId,
@@ -127,6 +129,7 @@ namespace TripPlanner.Controllers
             var result = new BookingDto
             {
                 Id = booking.Id,
+                UserId = booking.UserId,
                 People = booking.People,
                 CreatedAt = booking.CreatedAt,
                 TripId = trip.Id,
