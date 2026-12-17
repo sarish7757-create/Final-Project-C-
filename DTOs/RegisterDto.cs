@@ -14,11 +14,10 @@ namespace TripPlanner.DTOs
         public string Name { get; set; } = string.Empty;
 
         [Required]
-        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,}$",
+        // לפי דרישות הפרויקט: לפחות 8 תווים, אות אחת באנגלית וספרה אחת
+        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).{8,}$",
         ErrorMessage = "Password must be at least 8 characters " +
-            "and include an uppercase letter, " +
-            "a lowercase letter, " +
-            "a digit and a special character")]
+            "and include at least one English letter and one digit")]
         public string Password { get; set; } = string.Empty;
 
     }
